@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Litmus Photo Scanner</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f0f2f5; padding: 20px; }
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 400px; margin: auto; }
+        #preview { width: 100%; border-radius: 10px; margin-top: 15px; display: none; }
+        #result { margin-top: 20px; padding: 15px; border-radius: 8px; font-weight: bold; }
+        .upload-btn { background: #007bff; color: white; padding: 15px 20px; border-radius: 8px; cursor: pointer; display: inline-block; font-size: 18px; }
+        input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Drink Safety Scanner</h2>
+        <p>Take a clear, close-up photo of the litmus strip in bright light.</p>
+        
+        <label for="cameraInput" class="upload-btn">
+            📸 Take Photo / Upload
+        </label>
+        <input type="file" id="cameraInput" accept="image/*" capture="environment">
+
+        <img id="preview" alt="Preview">
+        <canvas id="canvas" style="display:none;"></canvas>
+        <div id="result">Ready for scan...</div>
+    </div>
+
+    <script>
+        const cameraInput = document.getElementById('cameraInput');
+        const preview = document.getElementById('preview');
+        const result = document.getElementById('result');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        cameraInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    // Show preview
+                    preview.src = event.target.result;
+                    preview.style.display = 'block';
+
+                    // Draw to canvas to get pixel data
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+
+                    // Get color from the center of the photo
+                    const centerX = img.width / 2;
+                    const centerY = img.height / 2;
+                    const pixel = ctx.getImageData(centerX, centerY, 1, 1).data;
+                    
+                    analyze(pixel[0], pixel[1], pixel[2]);
+                }
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function analyze(r, g, b) {
+            let message = "";
+            let color = "";
+
+            // LOGIC: If Red is high and Green/Blue are low (Pink/Red litmus reaction)
+            if (r > 160 && g < 120 && b < 120) {
+                message = "⚠️ WARNING: Potential Spike Detected (Acidic/Reactive)";
+                color = "#ff4d4d";
+            } else {
+                message = "✅ STATUS: Likely Safe";
+                color = "#2ecc71";
+            }
+
+            result.innerHTML = message + `<br><small>(RGB: ${r},${g},${b})</small>`;
+            result.style.backgroundColor = color;
+            result.style.color = "white";
+        }
+    </script>
+</body>
+</html>
